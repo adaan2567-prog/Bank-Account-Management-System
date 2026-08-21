@@ -14,4 +14,6 @@ public interface AddressRepository extends JpaRepository<Address, Integer> {
 
 	List<Address> findByCityAndStreet(String city, String street);
 
+	boolean existsByPincode(Integer pincode);
+
 }

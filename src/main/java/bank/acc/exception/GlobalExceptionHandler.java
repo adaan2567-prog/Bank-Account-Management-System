@@ -21,6 +21,24 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		return new ResponseEntity<ResponseStructure<String>>(res, HttpStatus.NOT_ACCEPTABLE);
 	}
 
+	@ExceptionHandler(InvalidPincodeException.class)
+	public ResponseEntity<ResponseStructure<String>> handleIPE(InvalidPincodeException excpetion) {
+		ResponseStructure<String> res = new ResponseStructure<String>();
+		res.setStatusCode(HttpStatus.NOT_ACCEPTABLE.value());
+		res.setMessage(excpetion.getMessage());
+		res.setData("failed");
+		return new ResponseEntity<ResponseStructure<String>>(res, HttpStatus.NOT_ACCEPTABLE);
+	}
+
+	@ExceptionHandler(DuplicateException.class)
+	public ResponseEntity<ResponseStructure<String>> handleDE(DuplicateException exception) {
+		ResponseStructure<String> res = new ResponseStructure<String>();
+		res.setStatusCode(HttpStatus.NOT_ACCEPTABLE.value());
+		res.setMessage(exception.getMessage());
+		res.setData("failed");
+		return new ResponseEntity<ResponseStructure<String>>(res, HttpStatus.NOT_ACCEPTABLE);
+	}
+
 	@ExceptionHandler(BankNotFoundException.class)
 	public ResponseEntity<ResponseStructure<String>> handleBNFE(BankNotFoundException exception) {
 		ResponseStructure<String> res = new ResponseStructure<String>();
@@ -80,6 +98,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		ResponseStructure<String> res = new ResponseStructure<String>();
 		res.setStatusCode(HttpStatus.NOT_ACCEPTABLE.value());
 		res.setMessage(exception.getMessage());
+		res.setData("failed");
+		return new ResponseEntity<ResponseStructure<String>>(res, HttpStatus.NOT_ACCEPTABLE);
+	}
+
+	@ExceptionHandler(MinimumBalanceException.class)
+	public ResponseEntity<ResponseStructure<String>> handleMBE(MinimumBalanceException excpetion) {
+		ResponseStructure<String> res = new ResponseStructure<String>();
+		res.setStatusCode(HttpStatus.NOT_ACCEPTABLE.value());
+		res.setMessage(excpetion.getMessage());
 		res.setData("failed");
 		return new ResponseEntity<ResponseStructure<String>>(res, HttpStatus.NOT_ACCEPTABLE);
 	}

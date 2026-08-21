@@ -14,14 +14,17 @@ import bank.acc.entity.Bank;
 public interface BankRepository extends JpaRepository<Bank, Integer> {
 
 	Optional<Bank> findByIfsc(String ifsc);
-	
+
 	@Query("select b from Bank b where b.address.addressId = :add")
 	Optional<Bank> getByAddressId(Integer add);
-	
+
 	@Query("select b from Bank b where b.address.city= :city")
 	List<Bank> getBankByCity(String city);
-	
+
 	@Query("select b from Bank b where b.contact= :contact")
 	Optional<Bank> getBankByContact(Long contact);
 
+	boolean existsByIfsc(String ifsc);
+
+	boolean existsByContact(Long contact);
 }

@@ -14,7 +14,9 @@ import bank.acc.entity.Address;
 import bank.acc.entity.Bank;
 import bank.acc.exception.AddressNotFoundException;
 import bank.acc.exception.BankNotFoundException;
+import bank.acc.exception.DuplicateException;
 import bank.acc.exception.InvalidContactException;
+import bank.acc.exception.InvalidPincodeException;
 import bank.acc.exception.NoRecordAvailableException;
 import bank.acc.repository.AddressRepository;
 import bank.acc.repository.BankRepository;
@@ -25,11 +27,27 @@ public class BankService {
 	@Autowired
 	private BankRepository bankRepo;
 
+	@Autowired
+	private AddressRepository addressRepo;
+
 	public ResponseStructure<Bank> saveBankRecord(Bank bank) {
 
 		if (String.valueOf(bank.getContact()).length() != 10) {
 			throw new InvalidContactException("Invalid Contact details!! Contact must be exactly 10 digits");
 		}
+
+		if (String.valueOf(bank.getAddress().getPincode()).length() != 6) {
+			throw new InvalidPincodeException("Invalid pincode!!");
+		}
+
+		if (bankRepo.existsByContact(bank.getContact()))
+			throw new DuplicateException("Duplicate contact!!, Contact already exists in DB");
+
+		if (bankRepo.existsByIfsc(bank.getIfsc()))
+			throw new DuplicateException("Duplicate ifsc!!, ifsc already exists in DB");
+
+		if (addressRepo.existsByPincode(bank.getAddress().getPincode()))
+			throw new DuplicateException("Duplicate pincode!!, pincode already exists in DB");
 
 		ResponseStructure<Bank> res = new ResponseStructure<>();
 		res.setStatusCode(HttpStatus.CREATED.value());
@@ -124,7 +142,7 @@ public class BankService {
 				throw new BankNotFoundException("No bank found for contact " + contact);
 			else {
 				res.setStatusCode(HttpStatus.OK.value());
-				res.setMessage("Bank details retrieved successfully for contact " + contact);
+				res.setMessage("Bank details retrieved suc====-cessfully for contact " + contact);
 				res.setData(opt.get());
 				return res;
 			}

@@ -15,6 +15,7 @@ import bank.acc.entity.Bank;
 import bank.acc.exception.BankNotFoundException;
 import bank.acc.exception.InsufficientBalanceException;
 import bank.acc.exception.InvalidAmountException;
+import bank.acc.exception.MinimumBalanceException;
 import bank.acc.exception.NoAccountFoundException;
 import bank.acc.repository.AccountRepository;
 import bank.acc.repository.BankRepository;
@@ -32,6 +33,9 @@ public class AccountService {
 		Optional<Bank> opt = bankRepository.findById(acc.getBank().getBankId());
 		if (opt.isEmpty())
 			throw new BankNotFoundException("Bank not found with id " + acc.getBank().getBankId());
+
+		if (acc.getBalance() < 1500)
+			throw new MinimumBalanceException("Balance cannot be less than 1500");
 
 		acc.setBank(opt.get());
 		ResponseStructure<Account> res = new ResponseStructure<Account>();
@@ -114,7 +118,7 @@ public class AccountService {
 		else {
 			Account acc = opt.get();
 
-			if (acc.getBalance() == 0.0 || (acc.getBalance() - amount) < 0.0)
+			if (acc.getBalance() == 0.0 || (acc.getBalance() - amount) < 1500)
 				throw new InsufficientBalanceException("Insufficient balance");
 			else {
 				acc.setBalance(acc.getBalance() - amount);
@@ -145,7 +149,7 @@ public class AccountService {
 		else {
 			Account sender = senderAcc.get();
 
-			if (sender.getBalance() == 0.0 || (sender.getBalance()) - amount < 0.0)
+			if (sender.getBalance() == 0.0 || (sender.getBalance()) - amount < 1500)
 				throw new InsufficientBalanceException("Insufficient balance");
 
 			sender.setBalance(sender.getBalance() - amount);
