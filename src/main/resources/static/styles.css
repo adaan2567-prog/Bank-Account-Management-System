@@ -433,6 +433,19 @@ body {
   background: var(--warning-hover);
 }
 
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+.btn-danger:hover {
+  background: #b91c1c;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .btn-danger-outline {
   background: #fff;
   color: var(--danger);
@@ -671,6 +684,23 @@ tbody tr:hover {
   background: var(--primary-soft);
   color: var(--primary);
 }
+.tx-tag.bank {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+.tx-tag.account {
+  background: #f3e8ff;
+  color: #7c3aed;
+}
+.tx-tag.address {
+  background: #f1f5f9;
+  color: #334155;
+}
+.tx-tag.delete,
+.tx-tag.error {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
 
 .stack-form {
   display: flex;
@@ -752,6 +782,17 @@ tbody tr:hover {
   max-width: 560px;
   max-height: 92vh;
   overflow-y: auto;
+}
+
+.modal.modal-sm {
+  max-width: 420px;
+}
+
+.confirm-text {
+  margin: 0;
+  color: #334155;
+  font-size: 14px;
+  line-height: 1.55;
 }
 
 .modal-header {

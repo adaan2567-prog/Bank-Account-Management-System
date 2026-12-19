@@ -129,6 +129,61 @@
     $(id).hidden = true;
   }
 
+  let confirmResolver = null;
+
+  function confirmDialog({ title = "Confirm Action", message, okText = "Delete" }) {
+    $("confirmModalTitle").textContent = title;
+    $("confirmModalMessage").textContent = message;
+    $("confirmModalOkBtn").textContent = okText;
+    openModal("confirmModal");
+    return new Promise((resolve) => {
+      confirmResolver = resolve;
+    });
+  }
+
+  function settleConfirm(result) {
+    if (confirmResolver) {
+      const fn = confirmResolver;
+      confirmResolver = null;
+      fn(result);
+    }
+    closeModal("confirmModal");
+  }
+
+  async function withBusy(form, fn) {
+    const btn = form.querySelector('button[type="submit"]');
+    const originalText = btn ? btn.textContent : "";
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Processing...";
+    }
+    try {
+      await fn();
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = originalText;
+      }
+    }
+  }
+
+  function updateTransactionHints() {
+    const byId = (id) => state.accounts.find((a) => String(a.accountID) === String(id));
+    const fmtHint = (acc, showMin = false) => {
+      if (!acc) return "";
+      const minBal = acc.accountType === "zeroBalance" ? 0 : 1500;
+      const maxOut = Math.max(0, Number(acc.balance) - minBal);
+      return showMin
+        ? `Available: ${formatINR(acc.balance)} · Max usable: ${formatINR(maxOut)} (min ${formatINR(minBal)})`
+        : `Current balance: ${formatINR(acc.balance)} (${acc.accountType})`;
+    };
+
+    $("depositBalanceHint").textContent = fmtHint(byId($("depositAccountId").value), false);
+    $("withdrawBalanceHint").textContent = fmtHint(byId($("withdrawAccountId").value), true);
+    $("transferSenderHint").textContent = fmtHint(byId($("transferSenderId").value), true);
+    $("transferReceiverHint").textContent = fmtHint(byId($("transferReceiverId").value), false);
+  }
+
   // ---------- Navigation ----------
   function switchTab(tab) {
     document.querySelectorAll(".nav-item").forEach((b) => {
@@ -354,7 +409,7 @@
         (item) => `
         <div class="activity-item">
           <div class="activity-left">
-            <span class="tx-tag ${item.ok ? escapeHtml(item.kind) : "withdraw"}" style="${!item.ok ? "background:var(--danger-soft);color:var(--danger);" : ""}">${escapeHtml(item.kind)}</span>
+            <span class="tx-tag ${item.ok ? escapeHtml(item.kind) : "error"}">${escapeHtml(item.ok ? item.kind : "error")}</span>
             <span class="activity-msg">${escapeHtml(item.message)}</span>
           </div>
           <span class="activity-time">${escapeHtml(item.time)}</span>
@@ -400,6 +455,7 @@
     if (state.accounts.length >= 2 && recv.value === $("transferSenderId").value) {
       recv.selectedIndex = 1;
     }
+    updateTransactionHints();
   }
 
   function syncAccountFilterInputs() {
@@ -490,12 +546,39 @@
     });
 
     document.querySelectorAll("[data-close]").forEach((btn) => {
-      btn.addEventListener("click", () => closeModal(btn.dataset.close));
+      btn.addEventListener("click", () => {
+        if (btn.dataset.close === "confirmModal") {
+          settleConfirm(false);
+        } else {
+          closeModal(btn.dataset.close);
+        }
+      });
     });
     document.querySelectorAll(".modal-backdrop").forEach((bd) => {
       bd.addEventListener("click", (e) => {
-        if (e.target === bd) bd.hidden = true;
+        if (e.target === bd) {
+          if (bd.id === "confirmModal") {
+            settleConfirm(false);
+          } else {
+            bd.hidden = true;
+          }
+        }
       });
+    });
+    $("confirmModalOkBtn").addEventListener("click", () => settleConfirm(true));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (!$("confirmModal").hidden) {
+          settleConfirm(false);
+        } else {
+          document.querySelectorAll(".modal-backdrop").forEach((bd) => {
+            bd.hidden = true;
+          });
+        }
+      }
+    });
+    ["depositAccountId", "withdrawAccountId", "transferSenderId", "transferReceiverId"].forEach((id) => {
+      $(id).addEventListener("change", updateTransactionHints);
     });
 
     // Account type balance hint
@@ -510,81 +593,88 @@
     // CREATE BANK
     $("createBankForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const fd = new FormData(e.target);
-      const body = {
-        bankName: fd.get("bankName").trim(),
-        ifsc: fd.get("ifsc").trim().toUpperCase(),
-        branchName: fd.get("branchName").trim(),
-        contact: Number(fd.get("contact")),
-        address: {
-          street: fd.get("street").trim(),
-          city: fd.get("city").trim(),
-          state: fd.get("state").trim(),
-          pincode: Number(fd.get("pincode")),
-        },
-      };
-      try {
-        const res = await api("/bank", { method: "POST", body });
-        toast(res.message, "success", `Bank Created (${res.statusCode})`);
-        addActivity("deposit", `Registered bank ${res.data.bankName} (${res.data.ifsc})`);
-        e.target.reset();
-        closeModal("bankModal");
-        await loadAllData(false);
-      } catch (err) {
-        toast(err.message, "error", `Error (${err.status || "NET"})`);
-        addActivity("bank", err.message, false);
-      }
+      await withBusy(e.target, async () => {
+        const fd = new FormData(e.target);
+        const body = {
+          bankName: fd.get("bankName").trim(),
+          ifsc: fd.get("ifsc").trim().toUpperCase(),
+          branchName: fd.get("branchName").trim(),
+          contact: Number(fd.get("contact")),
+          address: {
+            street: fd.get("street").trim(),
+            city: fd.get("city").trim(),
+            state: fd.get("state").trim(),
+            pincode: Number(fd.get("pincode")),
+          },
+        };
+        try {
+          const res = await api("/bank", { method: "POST", body });
+          toast(res.message, "success", `Bank Created (${res.statusCode})`);
+          addActivity("bank", `Registered bank ${res.data.bankName} (${res.data.ifsc})`);
+          e.target.reset();
+          closeModal("bankModal");
+          await loadAllData(false);
+        } catch (err) {
+          toast(err.message, "error", `Error (${err.status || "NET"})`);
+          addActivity("bank", err.message, false);
+        }
+      });
     });
 
     // CREATE ACCOUNT
     $("createAccountForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const fd = new FormData(e.target);
-      const bankId = Number(fd.get("bankId"));
-      if (!bankId) {
-        toast("Please register a bank first before opening an account.", "error", "Bank Required");
-        return;
-      }
-      const body = {
-        accountNumber: Number(fd.get("accountNumber")),
-        accountHolderName: fd.get("accountHolderName").trim(),
-        accountType: fd.get("accountType"),
-        balance: Number(fd.get("balance")),
-        bank: { bankId },
-      };
-      try {
-        const res = await api("/acc", { method: "POST", body });
-        toast(res.message, "success", `Account Created (${res.statusCode})`);
-        addActivity("deposit", `Opened ${res.data.accountType} account #${res.data.accountNumber} for ${res.data.accountHolderName}`);
-        e.target.reset();
-        $("createAccBalanceHint").textContent = "Minimum ₹1,500 required for savings accounts.";
-        closeModal("accountModal");
-        await loadAllData(false);
-      } catch (err) {
-        toast(err.message, "error", `Error (${err.status || "NET"})`);
-        addActivity("account", err.message, false);
-      }
+      await withBusy(e.target, async () => {
+        const fd = new FormData(e.target);
+        const bankId = Number(fd.get("bankId"));
+        if (!bankId) {
+          toast("Please register a bank first before opening an account.", "error", "Bank Required");
+          return;
+        }
+        const body = {
+          accountNumber: Number(fd.get("accountNumber")),
+          accountHolderName: fd.get("accountHolderName").trim(),
+          accountType: fd.get("accountType"),
+          balance: Number(fd.get("balance")),
+          bank: { bankId },
+        };
+        try {
+          const res = await api("/acc", { method: "POST", body });
+          toast(res.message, "success", `Account Created (${res.statusCode})`);
+          addActivity("account", `Opened ${res.data.accountType} account #${res.data.accountNumber} for ${res.data.accountHolderName}`);
+          e.target.reset();
+          $("createAccBalanceHint").textContent = "Minimum ₹1,500 required for savings accounts.";
+          closeModal("accountModal");
+          await loadAllData(false);
+        } catch (err) {
+          toast(err.message, "error", `Error (${err.status || "NET"})`);
+          addActivity("account", err.message, false);
+        }
+      });
     });
 
     // EDIT ADDRESS
     $("editAddressForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const id = $("editAddressId").value;
-      const body = {
-        street: $("editStreet").value.trim(),
-        city: $("editCity").value.trim(),
-        state: $("editState").value.trim(),
-        pincode: Number($("editPincode").value),
-      };
-      try {
-        const res = await api(`/address/${encodeURIComponent(id)}`, { method: "PATCH", body });
-        toast(res.message, "success", `Address Updated (${res.statusCode})`);
-        addActivity("transfer", `Updated address #${id} (${res.data.city}, ${res.data.pincode})`);
-        closeModal("addressModal");
-        await loadAllData(false);
-      } catch (err) {
-        toast(err.message, "error", `Error (${err.status || "NET"})`);
-      }
+      await withBusy(e.target, async () => {
+        const id = $("editAddressId").value;
+        const body = {
+          street: $("editStreet").value.trim(),
+          city: $("editCity").value.trim(),
+          state: $("editState").value.trim(),
+          pincode: Number($("editPincode").value),
+        };
+        try {
+          const res = await api(`/address/${encodeURIComponent(id)}`, { method: "PATCH", body });
+          toast(res.message, "success", `Address Updated (${res.statusCode})`);
+          addActivity("address", `Updated address #${id} (${res.data.city}, ${res.data.pincode})`);
+          closeModal("addressModal");
+          await loadAllData(false);
+        } catch (err) {
+          toast(err.message, "error", `Error (${err.status || "NET"})`);
+          addActivity("address", err.message, false);
+        }
+      });
     });
 
     // BANK SEARCH
@@ -790,57 +880,64 @@
     // TRANSACTIONS
     $("depositForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const id = $("depositAccountId").value;
-      const amount = $("depositAmount").value;
-      if (!id) return toast("No account selected.", "error", "Validation");
-      try {
-        const res = await api(`/acc/id/${encodeURIComponent(id)}/deposit/${encodeURIComponent(amount)}`, { method: "PATCH" });
-        toast(`${res.message} · New balance: ${formatINR(res.data.balance)}`, "success", "Deposit Complete");
-        addActivity("deposit", `${res.message} (Balance: ${formatINR(res.data.balance)})`);
-        e.target.reset();
-        await loadAllData(false);
-      } catch (err) {
-        toast(err.message, "error", `Deposit Failed (${err.status || "NET"})`);
-        addActivity("deposit", err.message, false);
-      }
+      await withBusy(e.target, async () => {
+        const id = $("depositAccountId").value;
+        const amount = $("depositAmount").value;
+        if (!id) return toast("No account selected.", "error", "Validation");
+        try {
+          const res = await api(`/acc/id/${encodeURIComponent(id)}/deposit/${encodeURIComponent(amount)}`, { method: "PATCH" });
+          toast(`${res.message} · New balance: ${formatINR(res.data.balance)}`, "success", "Deposit Complete");
+          addActivity("deposit", `${res.message} (Balance: ${formatINR(res.data.balance)})`);
+          e.target.reset();
+          await loadAllData(false);
+        } catch (err) {
+          toast(err.message, "error", `Deposit Failed (${err.status || "NET"})`);
+          addActivity("deposit", err.message, false);
+        }
+      });
     });
 
     $("withdrawForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const id = $("withdrawAccountId").value;
-      const amount = $("withdrawAmount").value;
-      if (!id) return toast("No account selected.", "error", "Validation");
-      try {
-        const res = await api(`/acc/id/${encodeURIComponent(id)}/withdraw/${encodeURIComponent(amount)}`, { method: "PATCH" });
-        toast(`${res.message} · New balance: ${formatINR(res.data.balance)}`, "success", "Withdrawal Complete");
-        addActivity("withdraw", `${res.message} (Balance: ${formatINR(res.data.balance)})`);
-        e.target.reset();
-        await loadAllData(false);
-      } catch (err) {
-        toast(err.message, "error", `Withdrawal Failed (${err.status || "NET"})`);
-        addActivity("withdraw", err.message, false);
-      }
+      await withBusy(e.target, async () => {
+        const id = $("withdrawAccountId").value;
+        const amount = $("withdrawAmount").value;
+        if (!id) return toast("No account selected.", "error", "Validation");
+        try {
+          const res = await api(`/acc/id/${encodeURIComponent(id)}/withdraw/${encodeURIComponent(amount)}`, { method: "PATCH" });
+          toast(`${res.message} · New balance: ${formatINR(res.data.balance)}`, "success", "Withdrawal Complete");
+          addActivity("withdraw", `${res.message} (Balance: ${formatINR(res.data.balance)})`);
+          e.target.reset();
+          await loadAllData(false);
+        } catch (err) {
+          toast(err.message, "error", `Withdrawal Failed (${err.status || "NET"})`);
+          addActivity("withdraw", err.message, false);
+        }
+      });
     });
 
     $("transferForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const senderId = $("transferSenderId").value;
-      const receiverId = $("transferReceiverId").value;
-      const amount = $("transferAmount").value;
-      if (!senderId || !receiverId) return toast("Select both sender and receiver accounts.", "error", "Validation");
-      try {
-        const res = await api(
-          `/acc/id/${encodeURIComponent(senderId)}/transfer/id/${encodeURIComponent(receiverId)}/${encodeURIComponent(amount)}`,
-          { method: "PATCH" }
-        );
-        toast(`${res.message} · Receiver balance: ${formatINR(res.data.balance)}`, "success", "Transfer Complete");
-        addActivity("transfer", res.message);
-        e.target.reset();
-        await loadAllData(false);
-      } catch (err) {
-        toast(err.message, "error", `Transfer Failed (${err.status || "NET"})`);
-        addActivity("transfer", err.message, false);
-      }
+      await withBusy(e.target, async () => {
+        const senderId = $("transferSenderId").value;
+        const receiverId = $("transferReceiverId").value;
+        const amount = $("transferAmount").value;
+        if (!senderId || !receiverId) return toast("Select both sender and receiver accounts.", "error", "Validation");
+        if (senderId === receiverId) return toast("Sender and receiver accounts must be different.", "error", "Validation");
+        try {
+          const res = await api(
+            `/acc/id/${encodeURIComponent(senderId)}/transfer/id/${encodeURIComponent(receiverId)}/${encodeURIComponent(amount)}`,
+            { method: "PATCH" }
+          );
+          toast(`${res.message} · Receiver balance: ${formatINR(res.data.balance)}`, "success", "Transfer Complete");
+          addActivity("transfer", res.message);
+          e.target.reset();
+          await loadAllData(false);
+        } catch (err) {
+          toast(err.message, "error", `Transfer Failed (${err.status || "NET"})`);
+          addActivity("transfer", err.message, false);
+        }
+      });
     });
 
     $("clearActivityBtn").addEventListener("click", () => {
@@ -861,15 +958,20 @@
       if (delBankBtn) {
         const id = delBankBtn.dataset.deleteBank;
         const name = delBankBtn.dataset.bankName;
-        if (!confirm(`Delete bank "${name}" (ID ${id})?`)) return;
+        const ok = await confirmDialog({
+          title: "Delete Bank",
+          message: `Permanently delete bank "${name}" (ID ${id})? Banks with active accounts cannot be deleted.`,
+          okText: "Delete Bank",
+        });
+        if (!ok) return;
         try {
           const res = await api(`/bank/${encodeURIComponent(id)}`, { method: "DELETE" });
           toast(res.message, "success", "Bank Deleted");
-          addActivity("withdraw", `Deleted bank "${name}" (ID ${id})`);
+          addActivity("delete", `Deleted bank "${name}" (ID ${id})`);
           await loadAllData(false);
         } catch (err) {
           toast(err.message, "error", `Delete Failed (${err.status || "NET"})`);
-          addActivity("withdraw", err.message, false);
+          addActivity("delete", err.message, false);
         }
         return;
       }
@@ -878,14 +980,20 @@
       if (delAccBtn) {
         const id = delAccBtn.dataset.deleteAcc;
         const num = delAccBtn.dataset.accNum;
-        if (!confirm(`Delete account #${num} (ID ${id})?`)) return;
+        const ok = await confirmDialog({
+          title: "Delete Account",
+          message: `Permanently delete account #${num} (ID ${id})? This action cannot be undone.`,
+          okText: "Delete Account",
+        });
+        if (!ok) return;
         try {
           const res = await api(`/acc/${encodeURIComponent(id)}`, { method: "DELETE" });
           toast(res.message, "success", "Account Deleted");
-          addActivity("withdraw", `Deleted account #${num} (ID ${id})`);
+          addActivity("delete", `Deleted account #${num} (ID ${id})`);
           await loadAllData(false);
         } catch (err) {
           toast(err.message, "error", `Delete Failed (${err.status || "NET"})`);
+          addActivity("delete", err.message, false);
         }
         return;
       }
@@ -897,14 +1005,17 @@
         switchTab("transactions");
         if (kind === "deposit") {
           $("depositAccountId").value = accId;
+          updateTransactionHints();
           $("depositAmount").focus();
         } else if (kind === "withdraw") {
           $("withdrawAccountId").value = accId;
+          updateTransactionHints();
           $("withdrawAmount").focus();
         } else if (kind === "transfer") {
           $("transferSenderId").value = accId;
           const other = state.accounts.find((a) => String(a.accountID) !== String(accId));
           if (other) $("transferReceiverId").value = other.accountID;
+          updateTransactionHints();
           $("transferAmount").focus();
         }
       }

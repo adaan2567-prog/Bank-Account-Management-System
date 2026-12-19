@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ApexLedger — Bank Account Management System</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M7 24h18M9 24V13l7-5 7 5v11M13 24v-5h6v5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -249,6 +250,7 @@
                 <label class="field">
                   <span>Target Account</span>
                   <select id="depositAccountId" class="input" required></select>
+                  <small class="field-hint" id="depositBalanceHint"></small>
                 </label>
                 <label class="field">
                   <span>Amount (₹)</span>
@@ -266,6 +268,7 @@
                 <label class="field">
                   <span>Source Account</span>
                   <select id="withdrawAccountId" class="input" required></select>
+                  <small class="field-hint" id="withdrawBalanceHint"></small>
                 </label>
                 <label class="field">
                   <span>Amount (₹)</span>
@@ -283,10 +286,12 @@
                 <label class="field">
                   <span>Sender Account</span>
                   <select id="transferSenderId" class="input" required></select>
+                  <small class="field-hint" id="transferSenderHint"></small>
                 </label>
                 <label class="field">
                   <span>Receiver Account</span>
                   <select id="transferReceiverId" class="input" required></select>
+                  <small class="field-hint" id="transferReceiverHint"></small>
                 </label>
                 <label class="field">
                   <span>Amount (₹)</span>
@@ -468,6 +473,23 @@
           <button type="submit" class="btn btn-primary">Update Address</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRM ACTION -->
+  <div class="modal-backdrop" id="confirmModal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+      <div class="modal-header">
+        <h2 id="confirmModalTitle">Confirm Deletion</h2>
+        <button class="icon-btn" data-close="confirmModal" aria-label="Close modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmModalMessage" class="confirm-text">Are you sure you want to proceed?</p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="confirmModal">Cancel</button>
+          <button type="button" class="btn btn-danger" id="confirmModalOkBtn">Delete</button>
+        </div>
+      </div>
     </div>
   </div>
 
