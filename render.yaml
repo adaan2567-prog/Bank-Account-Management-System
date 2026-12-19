@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: bank-acc-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /bank/all
+    envVars:
+      - key: DB_HOST
+        fromDatabase:
+          name: bank-acc-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: bank-acc-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: bank-acc-db
+          property: database
+      - key: DB_USERNAME
+        fromDatabase:
+          name: bank-acc-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: bank-acc-db
+          property: password
+      - key: SHOW_SQL
+        value: "false"
+
+databases:
+  - name: bank-acc-db
+    plan: free
+    databaseName: bankaccountdb
+    user: bankuser
