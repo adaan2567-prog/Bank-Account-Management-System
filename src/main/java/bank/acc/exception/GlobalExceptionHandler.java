@@ -1,5 +1,7 @@
 package bank.acc.exception;
 
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -7,7 +9,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import bank.acc.dto.ResponseStructure;
-import bank.acc.entity.Bank;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
@@ -109,6 +110,33 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		res.setMessage(excpetion.getMessage());
 		res.setData("failed");
 		return new ResponseEntity<ResponseStructure<String>>(res, HttpStatus.NOT_ACCEPTABLE);
+	}
+
+	@ExceptionHandler(PropertyReferenceException.class)
+	public ResponseEntity<ResponseStructure<String>> handlePRE(PropertyReferenceException exception) {
+		ResponseStructure<String> res = new ResponseStructure<String>();
+		res.setStatusCode(HttpStatus.NOT_ACCEPTABLE.value());
+		res.setMessage("Invalid sort field: " + exception.getPropertyName());
+		res.setData("failed");
+		return new ResponseEntity<ResponseStructure<String>>(res, HttpStatus.NOT_ACCEPTABLE);
+	}
+
+	@ExceptionHandler(IllegalArgumentException.class)
+	public ResponseEntity<ResponseStructure<String>> handleIAEx(IllegalArgumentException exception) {
+		ResponseStructure<String> res = new ResponseStructure<String>();
+		res.setStatusCode(HttpStatus.NOT_ACCEPTABLE.value());
+		res.setMessage(exception.getMessage());
+		res.setData("failed");
+		return new ResponseEntity<ResponseStructure<String>>(res, HttpStatus.NOT_ACCEPTABLE);
+	}
+
+	@ExceptionHandler(DataIntegrityViolationException.class)
+	public ResponseEntity<ResponseStructure<String>> handleDIVE(DataIntegrityViolationException exception) {
+		ResponseStructure<String> res = new ResponseStructure<String>();
+		res.setStatusCode(HttpStatus.CONFLICT.value());
+		res.setMessage("Database constraint violation: duplicate or referenced record");
+		res.setData("failed");
+		return new ResponseEntity<ResponseStructure<String>>(res, HttpStatus.CONFLICT);
 	}
 
 }

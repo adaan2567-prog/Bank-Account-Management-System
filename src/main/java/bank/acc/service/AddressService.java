@@ -4,8 +4,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import javax.security.auth.login.AccountNotFoundException;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -15,7 +13,9 @@ import bank.acc.entity.Address;
 import bank.acc.entity.Bank;
 import bank.acc.exception.AddressNotFoundException;
 import bank.acc.exception.BankNotFoundException;
+import bank.acc.exception.DuplicateException;
 import bank.acc.exception.InvalidInputException;
+import bank.acc.exception.InvalidPincodeException;
 import bank.acc.repository.AddressRepository;
 import bank.acc.repository.BankRepository;
 
@@ -44,6 +44,9 @@ public class AddressService {
 	}
 
 	public ResponseStructure<Address> updateAddressById(Integer id, Map<String, Object> data) {
+		if (data == null || data.isEmpty()) {
+			throw new InvalidInputException("No fields provided for update");
+		}
 		Optional<Address> opt = addRepo.findById(id);
 		ResponseStructure<Address> res = new ResponseStructure<Address>();
 		if (opt.isEmpty())
@@ -57,29 +60,47 @@ public class AddressService {
 
 				switch (key) {
 				case "street":
-					add.setStreet((String) value);
+					if (!(value instanceof String strStreet) || strStreet.isBlank()) {
+						throw new InvalidInputException("Invalid street value");
+					}
+					add.setStreet(strStreet);
 					break;
 
 				case "city":
-					add.setCity((String) value);
+					if (!(value instanceof String strCity) || strCity.isBlank()) {
+						throw new InvalidInputException("Invalid city value");
+					}
+					add.setCity(strCity);
 					break;
 
 				case "state":
-					add.setState((String) value);
+					if (!(value instanceof String strState) || strState.isBlank()) {
+						throw new InvalidInputException("Invalid state value");
+					}
+					add.setState(strState);
 					break;
 
 				case "pincode":
-					add.setPincode((Integer) value);
+					if (!(value instanceof Integer intPincode)) {
+						throw new InvalidPincodeException("Invalid pincode!! Pincode must be a 6-digit integer");
+					}
+					if (intPincode <= 0 || String.valueOf(intPincode).length() != 6) {
+						throw new InvalidPincodeException("Invalid pincode!! Pincode must be exactly 6 digits");
+					}
+					if (!intPincode.equals(add.getPincode()) && addRepo.existsByPincode(intPincode)) {
+						throw new DuplicateException("Duplicate pincode!!, pincode already exists in DB");
+					}
+					add.setPincode(intPincode);
 					break;
 
 				default:
 					throw new InvalidInputException("Invalid Input!!, Check the field you provided");
 				}
 			}
-			addRepo.save(add);
+			Address saved = addRepo.save(add);
 			res.setStatusCode(HttpStatus.OK.value());
 			res.setMessage("Address with id " + id + " updated successfully");
-			res.setData(add);
+			res.setData(saved);
 		}
 		return res;
 	}
@@ -118,6 +139,9 @@ public class AddressService {
 		else {
 			Bank bank = opt.get();
 			Address add = bank.getAddress();
+			if (add == null) {
+				throw new AddressNotFoundException("No address found for bank id " + id);
+			}
 			res.setStatusCode(HttpStatus.OK.value());
 			res.setMessage("Address retrieved successfully");
 			res.setData(add);

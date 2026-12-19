@@ -46,7 +46,7 @@ public class AddressController {
 				addService.getAddressRecordsByCityAndStreet(city, street), HttpStatus.OK);
 	}
 
-	@GetMapping("/add/bank/{id}")
+	@GetMapping({ "/add/bank/{id}", "/address/bank/{id}" })
 	public ResponseEntity<ResponseStructure<Address>> getAddressByBank(@PathVariable Integer id) {
 		return new ResponseEntity<ResponseStructure<Address>>(addService.getAddressByBankId(id), HttpStatus.OK);
 	}

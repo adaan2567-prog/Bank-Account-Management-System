@@ -19,4 +19,8 @@ public interface AccountRepository extends JpaRepository<Account, Integer> {
 	List<Account> findByBalanceGreaterThan(Double balance);
 	
 	Optional<Account> findByAccountNumber(Long number);
+
+	boolean existsByAccountNumber(Long number);
+
+	boolean existsByBankBankId(Integer bankId);
 }

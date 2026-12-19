@@ -42,7 +42,7 @@ public class AccountController {
 
 	@DeleteMapping("/acc/{id}")
 	public ResponseEntity<ResponseStructure<Account>> deleteAccountById(@PathVariable Integer id) {
-		return new ResponseEntity<ResponseStructure<Account>>(accountService.deleteAcccountRecordById(id),
+		return new ResponseEntity<ResponseStructure<Account>>(accountService.deleteAccountRecordById(id),
 				HttpStatus.OK);
 	}
 
