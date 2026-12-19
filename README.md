@@ -1,6 +1,9 @@
 # 🏦 Bank Account Management System
 
-A Spring Boot REST API for managing banks, accounts, and addresses.
+A full-stack **Spring Boot + PostgreSQL** Bank Account Management System with a responsive web frontend (**ApexLedger UI**) served directly from `/` and complete REST APIs for managing banks, accounts, and addresses.
+
+**Live App:** https://bank-acc-api.onrender.com  
+**API Check:** https://bank-acc-api.onrender.com/bank/all
 
 The application provides CRUD operations, account transactions such as deposits, withdrawals, and fund transfers, along with search, filtering, sorting, pagination, validation, and custom exception handling.
 
@@ -56,14 +59,15 @@ The application provides CRUD operations, account transactions such as deposits,
 
 ## 🛠️ Tech Stack
 
-- Java
-- Spring Boot
+- Java 21
+- Spring Boot 4.1
 - Spring Web
 - Spring Data JPA
 - Hibernate
 - PostgreSQL
 - Maven
-- REST APIs
+- HTML5, CSS3, Vanilla JavaScript (served from `src/main/resources/static/`)
+- Docker & Render Blueprint (`render.yaml`)
 
 ---
 
@@ -205,7 +209,7 @@ spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/Mohammed-Gouse-11/Bank-Account-Management-System.git
+git clone https://github.com/adaan2567-prog/Bank-Account-Management-System.git
 ```
 
 ### 2. Open the project
@@ -236,7 +240,7 @@ On Windows:
 mvnw.cmd spring-boot:run
 ```
 
-The REST APIs can then be tested using Postman or another REST API client.
+Once running, open **http://localhost:8080** in your browser for the full-stack web UI, or test the REST APIs using Postman or another client.
 
 ---
 

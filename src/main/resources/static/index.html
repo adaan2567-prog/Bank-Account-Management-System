@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ApexLedger — Bank Account Management System</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 21h18"/>
+            <path d="M5 21V7l7-4 7 4v14"/>
+            <path d="M9 21v-6h6v6"/>
+            <path d="M9 10h.01M15 10h.01"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">ApexLedger</div>
+          <div class="brand-sub">Bank Management</div>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Primary navigation">
+        <button class="nav-item active" data-tab="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-tab="banks">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 11h6"/><path d="M9 15h6"/></svg>
+          <span>Banks</span>
+        </button>
+        <button class="nav-item" data-tab="accounts">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+          <span>Accounts</span>
+        </button>
+        <button class="nav-item" data-tab="transactions">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          <span>Transactions</span>
+        </button>
+        <button class="nav-item" data-tab="addresses">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span>Addresses</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-pill" id="apiStatusPill">
+          <span class="status-dot"></span>
+          <span id="apiStatusText">Connecting...</span>
+        </div>
+        <div class="api-note">Spring Boot 4 · PostgreSQL</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+          </button>
+          <div>
+            <h1 class="page-title" id="pageTitle">Dashboard</h1>
+            <p class="page-subtitle" id="pageSubtitle">Overview of banks, customer accounts, and live balances</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-ghost" id="refreshAllBtn" title="Refresh data from database">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            <span>Refresh</span>
+          </button>
+          <button class="btn btn-secondary" id="openNewBankBtn">+ New Bank</button>
+          <button class="btn btn-primary" id="openNewAccountBtn">+ New Account</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- DASHBOARD TAB -->
+        <section class="tab-panel active" id="tab-dashboard">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Total Banks</div>
+              <div class="kpi-value" id="kpiBanks">0</div>
+              <div class="kpi-meta">Registered branches</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Total Accounts</div>
+              <div class="kpi-value" id="kpiAccounts">0</div>
+              <div class="kpi-meta">Active customer accounts</div>
+            </div>
+            <div class="kpi-card accent">
+              <div class="kpi-label">Total Balance</div>
+              <div class="kpi-value" id="kpiBalance">₹0.00</div>
+              <div class="kpi-meta">Across all accounts</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Zero-Balance Accounts</div>
+              <div class="kpi-value" id="kpiZeroBalance">0</div>
+              <div class="kpi-meta">No minimum balance rule</div>
+            </div>
+          </div>
+
+          <div class="quick-actions-card">
+            <div class="card-header">
+              <h2>Quick Operations</h2>
+              <span class="hint">All actions persist directly to PostgreSQL</span>
+            </div>
+            <div class="quick-actions">
+              <button class="qa-btn" data-qa="new-bank">
+                <strong>Register a Bank</strong>
+                <span>Add branch, IFSC, contact &amp; address</span>
+              </button>
+              <button class="qa-btn" data-qa="new-account">
+                <strong>Open an Account</strong>
+                <span>Savings, Current, or Zero-Balance</span>
+              </button>
+              <button class="qa-btn" data-qa="transactions">
+                <strong>Deposit / Withdraw / Transfer</strong>
+                <span>Atomic balance updates</span>
+              </button>
+              <button class="qa-btn" data-qa="addresses">
+                <strong>Manage Addresses</strong>
+                <span>Search and update branch locations</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="card">
+              <div class="card-header">
+                <h2>Banks Directory</h2>
+                <button class="link-btn" data-goto="banks">View all →</button>
+              </div>
+              <div class="table-wrap" id="dashBanksWrap"></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h2>Accounts Summary</h2>
+                <button class="link-btn" data-goto="accounts">View all →</button>
+              </div>
+              <div class="table-wrap" id="dashAccountsWrap"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- BANKS TAB -->
+        <section class="tab-panel" id="tab-banks">
+          <div class="card toolbar-card">
+            <form class="filter-row" id="bankSearchForm">
+              <select id="bankSearchMode" class="input select-compact" aria-label="Search bank by">
+                <option value="all">All Banks</option>
+                <option value="id">By Bank ID</option>
+                <option value="ifsc">By IFSC</option>
+                <option value="city">By City</option>
+                <option value="contact">By Contact (10 digits)</option>
+                <option value="addressId">By Address ID</option>
+              </select>
+              <input id="bankSearchValue" class="input" type="text" placeholder="Enter search value..." disabled />
+              <button type="submit" class="btn btn-primary">Search</button>
+              <button type="button" class="btn btn-ghost" id="bankResetBtn">Reset</button>
+            </form>
+
+            <div class="pagination-row">
+              <span class="hint">Paginated &amp; Sorted View:</span>
+              <select id="bankSortField" class="input select-compact" aria-label="Sort field">
+                <option value="bankName">Sort: Bank Name</option>
+                <option value="bankId">Sort: Bank ID</option>
+                <option value="ifsc">Sort: IFSC</option>
+                <option value="branchName">Sort: Branch Name</option>
+                <option value="contact">Sort: Contact</option>
+              </select>
+              <select id="bankPageSize" class="input select-compact" aria-label="Page size">
+                <option value="5">5 / page</option>
+                <option value="10" selected>10 / page</option>
+                <option value="2">2 / page</option>
+              </select>
+              <button type="button" class="btn btn-secondary" id="bankApplyPageBtn">Apply</button>
+              <div class="pager" id="bankPager" hidden>
+                <button type="button" class="btn btn-ghost btn-sm" id="bankPrevPageBtn">← Prev</button>
+                <span id="bankPageInfo" class="hint">Page 1</span>
+                <button type="button" class="btn btn-ghost btn-sm" id="bankNextPageBtn">Next →</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Banks <span class="badge" id="bankCountBadge">0</span></h2>
+              <button class="btn btn-primary btn-sm" id="banksTabNewBtn">+ Add Bank</button>
+            </div>
+            <div class="table-wrap" id="banksTableWrap"></div>
+          </div>
+        </section>
+
+        <!-- ACCOUNTS TAB -->
+        <section class="tab-panel" id="tab-accounts">
+          <div class="card toolbar-card">
+            <form class="filter-row" id="accountSearchForm">
+              <select id="accountSearchMode" class="input select-compact" aria-label="Search account by">
+                <option value="all">All Accounts</option>
+                <option value="id">By Account ID</option>
+                <option value="accountNum">By Account Number</option>
+                <option value="bank">By Bank</option>
+                <option value="type">By Account Type</option>
+                <option value="balance">Balance Greater Than</option>
+              </select>
+              <input id="accountSearchValue" class="input" type="text" placeholder="Enter search value..." disabled />
+              <select id="accountSearchSelect" class="input" hidden></select>
+              <button type="submit" class="btn btn-primary">Filter</button>
+              <button type="button" class="btn btn-ghost" id="accountResetBtn">Reset</button>
+            </form>
+
+            <div class="pagination-row">
+              <span class="hint">Sort Accounts:</span>
+              <select id="accountSortField" class="input select-compact" aria-label="Sort accounts by">
+                <option value="">Default order</option>
+                <option value="balance">Balance (Low → High)</option>
+                <option value="accountHolderName">Holder Name (A → Z)</option>
+                <option value="accountNumber">Account Number</option>
+                <option value="accountType">Account Type</option>
+                <option value="accountID">Account ID</option>
+              </select>
+              <button type="button" class="btn btn-secondary" id="accountSortBtn">Sort</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Accounts <span class="badge" id="accountCountBadge">0</span></h2>
+              <button class="btn btn-primary btn-sm" id="accountsTabNewBtn">+ Open Account</button>
+            </div>
+            <div class="table-wrap" id="accountsTableWrap"></div>
+          </div>
+        </section>
+
+        <!-- TRANSACTIONS TAB -->
+        <section class="tab-panel" id="tab-transactions">
+          <div class="tx-grid">
+            <div class="card tx-card">
+              <div class="tx-tag deposit">Deposit</div>
+              <h2>Deposit Funds</h2>
+              <p class="hint">Add money directly into an account.</p>
+              <form id="depositForm" class="stack-form">
+                <label class="field">
+                  <span>Target Account</span>
+                  <select id="depositAccountId" class="input" required></select>
+                </label>
+                <label class="field">
+                  <span>Amount (₹)</span>
+                  <input id="depositAmount" class="input" type="number" step="0.01" min="0.01" placeholder="e.g. 1500" required />
+                </label>
+                <button type="submit" class="btn btn-success full">Deposit Money</button>
+              </form>
+            </div>
+
+            <div class="card tx-card">
+              <div class="tx-tag withdraw">Withdraw</div>
+              <h2>Withdraw Funds</h2>
+              <p class="hint">Min balance ₹1,500 applies to Savings/Current; ₹0 for Zero-Balance.</p>
+              <form id="withdrawForm" class="stack-form">
+                <label class="field">
+                  <span>Source Account</span>
+                  <select id="withdrawAccountId" class="input" required></select>
+                </label>
+                <label class="field">
+                  <span>Amount (₹)</span>
+                  <input id="withdrawAmount" class="input" type="number" step="0.01" min="0.01" placeholder="e.g. 500" required />
+                </label>
+                <button type="submit" class="btn btn-warning full">Withdraw Money</button>
+              </form>
+            </div>
+
+            <div class="card tx-card">
+              <div class="tx-tag transfer">Transfer</div>
+              <h2>Transfer Funds</h2>
+              <p class="hint">Atomic transfer between two distinct accounts.</p>
+              <form id="transferForm" class="stack-form">
+                <label class="field">
+                  <span>Sender Account</span>
+                  <select id="transferSenderId" class="input" required></select>
+                </label>
+                <label class="field">
+                  <span>Receiver Account</span>
+                  <select id="transferReceiverId" class="input" required></select>
+                </label>
+                <label class="field">
+                  <span>Amount (₹)</span>
+                  <input id="transferAmount" class="input" type="number" step="0.01" min="0.01" placeholder="e.g. 1000" required />
+                </label>
+                <button type="submit" class="btn btn-primary full">Transfer Money</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Session Activity Log</h2>
+              <button class="btn btn-ghost btn-sm" id="clearActivityBtn">Clear</button>
+            </div>
+            <div id="activityLogWrap" class="activity-list">
+              <div class="empty-state">Perform a deposit, withdrawal, transfer, or record change to see live activity here.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ADDRESSES TAB -->
+        <section class="tab-panel" id="tab-addresses">
+          <div class="card toolbar-card">
+            <form class="filter-row" id="addressSearchForm">
+              <select id="addressSearchMode" class="input select-compact" aria-label="Search address by">
+                <option value="all">All Branch Addresses</option>
+                <option value="id">By Address ID</option>
+                <option value="bank">By Bank ID</option>
+                <option value="city">By City</option>
+                <option value="cityStreet">By City &amp; Street</option>
+              </select>
+              <input id="addressSearchValue1" class="input" type="text" placeholder="Enter value..." disabled />
+              <input id="addressSearchValue2" class="input" type="text" placeholder="Street name..." hidden />
+              <button type="submit" class="btn btn-primary">Search</button>
+              <button type="button" class="btn btn-ghost" id="addressResetBtn">Reset</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Addresses <span class="badge" id="addressCountBadge">0</span></h2>
+            </div>
+            <div class="table-wrap" id="addressesTableWrap"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE BANK -->
+  <div class="modal-backdrop" id="bankModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bankModalTitle">
+      <div class="modal-header">
+        <h2 id="bankModalTitle">Register New Bank</h2>
+        <button class="icon-btn" data-close="bankModal" aria-label="Close modal">✕</button>
+      </div>
+      <form id="createBankForm" class="modal-body">
+        <div class="form-grid">
+          <label class="field">
+            <span>Bank Name *</span>
+            <input name="bankName" class="input" type="text" placeholder="e.g. State Bank of India" required />
+          </label>
+          <label class="field">
+            <span>IFSC Code *</span>
+            <input name="ifsc" class="input" type="text" placeholder="e.g. SBIN0001234" required />
+          </label>
+          <label class="field">
+            <span>Branch Name *</span>
+            <input name="branchName" class="input" type="text" placeholder="e.g. MG Road" required />
+          </label>
+          <label class="field">
+            <span>Contact (10 digits) *</span>
+            <input name="contact" class="input" type="number" placeholder="9876543210" required />
+          </label>
+        </div>
+
+        <div class="section-divider">Branch Address</div>
+        <div class="form-grid">
+          <label class="field">
+            <span>Street *</span>
+            <input name="street" class="input" type="text" placeholder="e.g. MG Road" required />
+          </label>
+          <label class="field">
+            <span>City *</span>
+            <input name="city" class="input" type="text" placeholder="e.g. Bengaluru" required />
+          </label>
+          <label class="field">
+            <span>State *</span>
+            <input name="state" class="input" type="text" placeholder="e.g. Karnataka" required />
+          </label>
+          <label class="field">
+            <span>Pincode (6 digits) *</span>
+            <input name="pincode" class="input" type="number" placeholder="560001" required />
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="bankModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Bank</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE ACCOUNT -->
+  <div class="modal-backdrop" id="accountModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
+      <div class="modal-header">
+        <h2 id="accountModalTitle">Open New Account</h2>
+        <button class="icon-btn" data-close="accountModal" aria-label="Close modal">✕</button>
+      </div>
+      <form id="createAccountForm" class="modal-body">
+        <div class="form-grid">
+          <label class="field">
+            <span>Account Number *</span>
+            <input name="accountNumber" class="input" type="number" placeholder="e.g. 100001" required />
+          </label>
+          <label class="field">
+            <span>Account Holder Name *</span>
+            <input name="accountHolderName" class="input" type="text" placeholder="e.g. Aarav Sharma" required />
+          </label>
+          <label class="field">
+            <span>Account Type *</span>
+            <select name="accountType" id="createAccType" class="input" required>
+              <option value="savings">Savings (min ₹1,500)</option>
+              <option value="current">Current (min ₹1,500)</option>
+              <option value="zeroBalance">Zero Balance (min ₹0)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Initial Balance (₹) *</span>
+            <input name="balance" id="createAccBalance" class="input" type="number" step="0.01" min="0" placeholder="e.g. 5000" required />
+            <small class="field-hint" id="createAccBalanceHint">Minimum ₹1,500 required for savings accounts.</small>
+          </label>
+        </div>
+        <label class="field" style="margin-top: 12px;">
+          <span>Bank Branch *</span>
+          <select name="bankId" id="createAccBankId" class="input" required></select>
+        </label>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="accountModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT ADDRESS -->
+  <div class="modal-backdrop" id="addressModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="addressModalTitle">
+      <div class="modal-header">
+        <h2 id="addressModalTitle">Update Address</h2>
+        <button class="icon-btn" data-close="addressModal" aria-label="Close modal">✕</button>
+      </div>
+      <form id="editAddressForm" class="modal-body">
+        <input type="hidden" name="addressId" id="editAddressId" />
+        <div class="form-grid">
+          <label class="field">
+            <span>Street</span>
+            <input name="street" id="editStreet" class="input" type="text" required />
+          </label>
+          <label class="field">
+            <span>City</span>
+            <input name="city" id="editCity" class="input" type="text" required />
+          </label>
+          <label class="field">
+            <span>State</span>
+            <input name="state" id="editState" class="input" type="text" required />
+          </label>
+          <label class="field">
+            <span>Pincode (6 digits)</span>
+            <input name="pincode" id="editPincode" class="input" type="number" required />
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="addressModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update Address</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
